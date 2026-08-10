@@ -38,11 +38,24 @@ dependencies:
   youtube_explode_dart: ^3.1.0
   google_fonts: ^8.2.1
   shared_preferences: ^2.3.3
+  firebase_core: ^4.13.0
+  firebase_database: ^12.4.7
+  flutter_native_splash: ^2.4.7
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_launcher_icons: ^0.14.4
+  flutter_lints: ^6.0.0
+
+flutter_native_splash:
+  color: "#0B0B0D"
+  image: assets/images/logo.png
+  android_12:
+    color: "#0B0B0D"
+    image: assets/images/logo.png
+  android: true
+  ios: true
 
 flutter_launcher_icons:
   android: true
@@ -51,13 +64,6 @@ flutter_launcher_icons:
   remove_alpha_ios: true
   adaptive_icon_background: "#1B4F9C"
   adaptive_icon_foreground: "assets/images/logo.png"
-
-  # The "flutter_lints" package below contains a set of recommended lints to
-  # encourage good coding practices. The lint set provided by the package is
-  # activated in the `analysis_options.yaml` file located at the root of your
-  # package. See that file for information about deactivating specific lint
-  # rules and activating additional ones.
-  flutter_lints: ^6.0.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

@@ -13,7 +13,7 @@ import 'presence.dart';
 import 'theme.dart';
 
 class HomeScreen extends StatefulWidget {
-  final AonaAudioHandler handler;
+  final RoadwaysAudioHandler handler;
   final Catalog catalog;
 
   const HomeScreen({super.key, required this.handler, required this.catalog});
@@ -28,7 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
   double _volume = 1.0;
 
   static const _minSheet = 0.0;
-  static const _maxSheet = 0.82;
+  static const _maxSheet = 0.85;
 
   @override
   void initState() {
@@ -58,12 +58,25 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  bool get _sheetOpen =>
+      _sheetController.isAttached && _sheetController.size > 0.05;
+
   void _toggleSheet() {
-    final open = _sheetController.isAttached && _sheetController.size > 0.05;
     _sheetController.animateTo(
-      open ? _minSheet : _maxSheet,
-      duration: const Duration(milliseconds: 320),
+      _sheetOpen ? _minSheet : _maxSheet,
+      duration: const Duration(milliseconds: 340),
       curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _showError(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg, style: GoogleFonts.inter(fontSize: 13)),
+        backgroundColor: const Color(0xFF7F1D1D),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -71,13 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await widget.handler.playTrackAt(index);
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: Colors.red.shade900,
-        ),
-      );
+      _showError(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -87,18 +94,23 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          const AmbientBackground(),
+          // Backdrop follows the current track.
+          StreamBuilder<MediaItem?>(
+            stream: widget.handler.mediaItem,
+            builder: (context, _) =>
+                AmbientBackground(index: widget.handler.currentIndex),
+          ),
 
           // Pull-down gesture target across the top of the screen.
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            height: 120,
+            height: 130,
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onVerticalDragEnd: (d) {
-                if ((d.primaryVelocity ?? 0) > 120) _toggleSheet();
+                if ((d.primaryVelocity ?? 0) > 100) _toggleSheet();
               },
               onTap: _toggleSheet,
             ),
@@ -109,26 +121,20 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 _TopBar(presence: _presence, onMenu: _toggleSheet),
                 const Spacer(),
-                _Title(playlist: widget.catalog.playlist),
+                const _Title(),
                 const Spacer(flex: 2),
                 _PlayerPill(
                   handler: widget.handler,
                   tracks: widget.catalog.tracks,
-                  onError: (msg) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(msg),
-                        backgroundColor: Colors.red.shade900,
-                      ),
-                    );
-                  },
+                  onError: _showError,
+                  onOpenList: _toggleSheet,
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 26),
               ],
             ),
           ),
 
-          // The pull-down panel itself.
+          // The pull-down panel.
           DraggableScrollableSheet(
             controller: _sheetController,
             initialChildSize: _minSheet,
@@ -139,12 +145,17 @@ class _HomeScreenState extends State<HomeScreen> {
             builder: (context, scrollController) {
               return ClipRRect(
                 borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(26),
+                  bottom: Radius.circular(28),
                 ),
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
                   child: Container(
-                    color: kPanelBg,
+                    decoration: const BoxDecoration(
+                      color: kPanelBg,
+                      border: Border(
+                        bottom: BorderSide(color: Colors.white12),
+                      ),
+                    ),
                     // The sheet needs a scrollable tied to its controller for
                     // drag-to-dismiss; the real content sits inside it.
                     child: CustomScrollView(
@@ -161,13 +172,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                   child: StreamBuilder<PlaybackState>(
                                     stream: widget.handler.playbackState,
                                     builder: (context, snap) {
-                                      final s = snap.data;
                                       return DrawerPanel(
                                         catalog: widget.catalog,
                                         currentIndex:
                                             widget.handler.currentIndex,
-                                        playing: s?.playing ?? false,
+                                        playing: snap.data?.playing ?? false,
                                         volume: _volume,
+                                        presence: _presence,
                                         onSelect: (i) {
                                           _select(i);
                                           _toggleSheet();
@@ -183,11 +194,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                   behavior: HitTestBehavior.opaque,
                                   child: Container(
                                     padding: const EdgeInsets.only(
-                                        top: 10, bottom: 14),
+                                        top: 12, bottom: 16),
                                     width: double.infinity,
                                     child: Center(
                                       child: Container(
-                                        width: 42,
+                                        width: 44,
                                         height: 4,
                                         decoration: BoxDecoration(
                                           color: Colors.white38,
@@ -224,15 +235,15 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Row(
         children: [
           Text(
-            'HR 2024',
+            'HR 26S 5127',
             style: GoogleFonts.robotoMono(
-              fontSize: 12,
-              color: Colors.white70,
-              letterSpacing: 0.6,
+              fontSize: 11.5,
+              color: Colors.white60,
+              letterSpacing: 0.5,
             ),
           ),
           const Spacer(),
@@ -276,48 +287,47 @@ class _TopBar extends StatelessWidget {
 }
 
 class _Title extends StatelessWidget {
-  final String playlist;
-
-  const _Title({required this.playlist});
+  const _Title();
 
   @override
   Widget build(BuildContext context) {
+    const shadows = [
+      Shadow(blurRadius: 28, color: Colors.black, offset: Offset(0, 3)),
+      Shadow(blurRadius: 8, color: Colors.black54),
+    ];
+
     return Column(
       children: [
         Text(
-          'आओणा',
+          'हरियाणा',
           textAlign: TextAlign.center,
           style: GoogleFonts.notoSansDevanagari(
-            fontSize: 62,
-            height: 1.1,
+            fontSize: 58,
+            height: 1.12,
             fontWeight: FontWeight.w800,
             color: Colors.white,
-            shadows: const [
-              Shadow(blurRadius: 26, color: Colors.black87, offset: Offset(0, 3)),
-            ],
+            shadows: shadows,
           ),
         ),
         Text(
           'रोडवेज',
           textAlign: TextAlign.center,
           style: GoogleFonts.notoSansDevanagari(
-            fontSize: 44,
-            height: 1.1,
-            fontWeight: FontWeight.w700,
-            color: kSaffron,
-            shadows: const [
-              Shadow(blurRadius: 22, color: Colors.black87, offset: Offset(0, 3)),
-            ],
+            fontSize: 58,
+            height: 1.12,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+            shadows: shadows,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Text(
-          'SAFAR SAATH KA',
+          'WINDOW SEAT FM',
           style: GoogleFonts.inter(
-            fontSize: 11,
+            fontSize: 10.5,
             fontWeight: FontWeight.w600,
-            color: Colors.white60,
-            letterSpacing: 3.4,
+            color: kSaffron,
+            letterSpacing: 4.2,
           ),
         ),
       ],
@@ -326,17 +336,19 @@ class _Title extends StatelessWidget {
 }
 
 class _PlayerPill extends StatelessWidget {
-  final AonaAudioHandler handler;
+  final RoadwaysAudioHandler handler;
   final List<Track> tracks;
   final ValueChanged<String> onError;
+  final VoidCallback onOpenList;
 
   const _PlayerPill({
     required this.handler,
     required this.tracks,
     required this.onError,
+    required this.onOpenList,
   });
 
-  String _fmt(Duration d) {
+  static String fmt(Duration d) {
     final m = d.inMinutes;
     final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     return '$m:$s';
@@ -357,8 +369,9 @@ class _PlayerPill extends StatelessWidget {
       builder: (context, stateSnap) {
         final state = stateSnap.data;
         final playing = state?.playing ?? false;
-        final loading = state?.processingState == AudioProcessingState.loading ||
-            state?.processingState == AudioProcessingState.buffering;
+        final loading =
+            state?.processingState == AudioProcessingState.loading ||
+                state?.processingState == AudioProcessingState.buffering;
         final errored = state?.processingState == AudioProcessingState.error;
 
         return StreamBuilder<MediaItem?>(
@@ -368,120 +381,100 @@ class _PlayerPill extends StatelessWidget {
             final track = tracks[handler.currentIndex];
 
             return Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(38),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                  child: Container(
-                    width: 360,
-                    constraints: const BoxConstraints(maxWidth: 360),
-                    padding: const EdgeInsets.fromLTRB(10, 10, 18, 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.13),
-                      borderRadius: BorderRadius.circular(38),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.16),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(28),
-                          child: Image.network(
-                            track.thumbnail,
-                            width: 54,
-                            height: 54,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Container(
-                              width: 54,
-                              height: 54,
-                              color: Colors.white12,
-                              child: const Icon(Icons.directions_bus,
-                                  color: Colors.white38),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 430),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(44),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(9, 9, 16, 9),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.34),
+                          borderRadius: BorderRadius.circular(44),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.14),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            GestureDetector(
+                              onTap: onOpenList,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(32),
+                                child: Image.network(
+                                  track.thumbnail,
+                                  width: 62,
+                                  height: 62,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Container(
+                                    width: 62,
+                                    height: 62,
+                                    color: Colors.white10,
+                                    child: const Icon(Icons.directions_bus,
+                                        color: Colors.white38),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                item?.title ?? track.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              Text(
-                                errored
-                                    ? 'Tap to retry'
-                                    : (item?.artist ?? track.artist),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                  fontSize: 11.5,
-                                  color: errored
-                                      ? Colors.red.shade200
-                                      : Colors.white60,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              _Progress(handler: handler, fmt: _fmt),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _CircleBtn(
-                          icon: Icons.skip_previous,
-                          size: 20,
-                          onTap: () => _guard(handler.skipToPrevious),
-                        ),
-                        const SizedBox(width: 2),
-                        loading
-                            ? const SizedBox(
-                                width: 42,
-                                height: 42,
-                                child: Center(
-                                  child: SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                            const SizedBox(width: 13),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    item?.title ?? track.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
                                       color: Colors.white,
                                     ),
                                   ),
-                                ),
-                              )
-                            : GestureDetector(
-                                onTap: () => _guard(
-                                  playing ? handler.pause : handler.play,
-                                ),
-                                child: Container(
-                                  width: 42,
-                                  height: 42,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    errored
+                                        ? 'Tap play to retry'
+                                        : (item?.artist ?? track.artist),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11.5,
+                                      color: errored
+                                          ? const Color(0xFFFCA5A5)
+                                          : Colors.white60,
+                                    ),
                                   ),
-                                  child: Icon(
-                                    playing ? Icons.pause : Icons.play_arrow,
-                                    color: Colors.black,
-                                    size: 24,
-                                  ),
-                                ),
+                                  const SizedBox(height: 7),
+                                  _Progress(handler: handler),
+                                ],
                               ),
-                        const SizedBox(width: 2),
-                        _CircleBtn(
-                          icon: Icons.skip_next,
-                          size: 20,
-                          onTap: () => _guard(handler.skipToNext),
+                            ),
+                            const SizedBox(width: 10),
+                            _CircleBtn(
+                              icon: Icons.skip_previous,
+                              onTap: () => _guard(handler.skipToPrevious),
+                            ),
+                            const SizedBox(width: 4),
+                            _PlayButton(
+                              loading: loading,
+                              playing: playing,
+                              onTap: () => _guard(
+                                playing ? handler.pause : handler.play,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            _CircleBtn(
+                              icon: Icons.skip_next,
+                              onTap: () => _guard(handler.skipToNext),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -494,11 +487,58 @@ class _PlayerPill extends StatelessWidget {
   }
 }
 
-class _Progress extends StatelessWidget {
-  final AonaAudioHandler handler;
-  final String Function(Duration) fmt;
+class _PlayButton extends StatelessWidget {
+  final bool loading;
+  final bool playing;
+  final VoidCallback onTap;
 
-  const _Progress({required this.handler, required this.fmt});
+  const _PlayButton({
+    required this.loading,
+    required this.playing,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) {
+      return const SizedBox(
+        width: 46,
+        height: 46,
+        child: Center(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      );
+    }
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 46,
+        height: 46,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          playing ? Icons.pause : Icons.play_arrow,
+          color: Colors.black,
+          size: 26,
+        ),
+      ),
+    );
+  }
+}
+
+class _Progress extends StatelessWidget {
+  final RoadwaysAudioHandler handler;
+
+  const _Progress({required this.handler});
 
   @override
   Widget build(BuildContext context) {
@@ -521,17 +561,18 @@ class _Progress extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTapDown: (d) {
                       if (dur.inMilliseconds == 0) return;
-                      final f = (d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0);
+                      final f =
+                          (d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0);
                       handler.seek(dur * f);
                     },
                     child: SizedBox(
-                      height: 10,
+                      height: 9,
                       child: Center(
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(2),
                           child: LinearProgressIndicator(
                             value: frac,
-                            minHeight: 3,
+                            minHeight: 2.5,
                             backgroundColor: Colors.white24,
                             valueColor:
                                 const AlwaysStoppedAnimation(Colors.white),
@@ -541,10 +582,12 @@ class _Progress extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
-                  '${fmt(pos)} / ${dur == Duration.zero ? "--:--" : fmt(dur)}',
+                  '${_PlayerPill.fmt(pos)} / '
+                  '${dur == Duration.zero ? "--:--" : _PlayerPill.fmt(dur)}',
                   style: GoogleFonts.robotoMono(
-                    fontSize: 9.5,
+                    fontSize: 9,
                     color: Colors.white54,
                   ),
                 ),
@@ -559,14 +602,9 @@ class _Progress extends StatelessWidget {
 
 class _CircleBtn extends StatelessWidget {
   final IconData icon;
-  final double size;
   final VoidCallback onTap;
 
-  const _CircleBtn({
-    required this.icon,
-    required this.size,
-    required this.onTap,
-  });
+  const _CircleBtn({required this.icon, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -574,8 +612,8 @@ class _CircleBtn extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Icon(icon, size: size, color: Colors.white70),
+        padding: const EdgeInsets.all(5),
+        child: Icon(icon, size: 21, color: Colors.white70),
       ),
     );
   }

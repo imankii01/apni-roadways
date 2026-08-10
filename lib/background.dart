@@ -2,10 +2,25 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-/// Ambient background: the bus interior photo, a legibility gradient, and a
-/// slow drift of dust motes lit by a moving shaft of light.
+/// Backdrops, cycled one-per-track. Order runs roughly dawn → night so
+/// skipping through the playlist feels like a journey.
+const kBackgrounds = <String>[
+  'assets/images/bg_1_morning.png',
+  'assets/images/bg_0_daylight.png',
+  'assets/images/bg_2_overcast.png',
+  'assets/images/bg_6_highway.png',
+  'assets/images/bg_3_golden.png',
+  'assets/images/bg_4_sunset.png',
+  'assets/images/bg_5_driver.png',
+];
+
+/// Ambient background: a bus photo that cross-fades when the track changes,
+/// plus drifting dust lit by a moving shaft of light.
 class AmbientBackground extends StatefulWidget {
-  const AmbientBackground({super.key});
+  /// Track index — the backdrop changes when this changes.
+  final int index;
+
+  const AmbientBackground({super.key, required this.index});
 
   @override
   State<AmbientBackground> createState() => _AmbientBackgroundState();
@@ -36,27 +51,34 @@ class _AmbientBackgroundState extends State<AmbientBackground>
 
   @override
   Widget build(BuildContext context) {
+    final asset = kBackgrounds[widget.index % kBackgrounds.length];
+
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Slow ken-burns drift on the photo itself.
-        AnimatedBuilder(
-          animation: _c,
-          builder: (context, child) {
-            final t = _c.value * 2 * pi;
-            return Transform.scale(
-              scale: 1.08 + 0.02 * sin(t),
-              child: Transform.translate(
-                offset: Offset(6 * sin(t * 0.5), 8 * cos(t * 0.4)),
-                child: child,
-              ),
-            );
-          },
-          child: Image.asset(
-            'assets/images/bus_interior.png',
-            fit: BoxFit.cover,
-            // A decorative backdrop, not content — keep it out of the a11y tree.
-            excludeFromSemantics: true,
+        // Cross-fade between backdrops as the track changes.
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 900),
+          child: AnimatedBuilder(
+            // Keyed by asset so the switcher sees a genuinely new child.
+            key: ValueKey(asset),
+            animation: _c,
+            builder: (context, child) {
+              final t = _c.value * 2 * pi;
+              return Transform.scale(
+                scale: 1.08 + 0.02 * sin(t),
+                child: Transform.translate(
+                  offset: Offset(6 * sin(t * 0.5), 8 * cos(t * 0.4)),
+                  child: child,
+                ),
+              );
+            },
+            child: Image.asset(
+              asset,
+              fit: BoxFit.cover,
+              // A decorative backdrop, not content — keep it out of the a11y tree.
+              excludeFromSemantics: true,
+            ),
           ),
         ),
 

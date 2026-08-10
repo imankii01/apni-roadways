@@ -1,27 +1,47 @@
 import 'dart:async';
-import 'dart:math';
 
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 
-/// Simulated "N online" counter.
+/// Live "N online" count backed by Firebase Realtime Database.
 ///
-/// ponytail: local random walk, no backend. Swap this for a Firebase
-/// Realtime DB presence listener if the count ever needs to be true.
+/// Each session writes one child under /presence and removes it on
+/// disconnect, so the child count is the number of live sessions. If Firebase
+/// is unavailable the value stays 1 (this device) rather than breaking the UI.
 class PresenceCounter extends ValueNotifier<int> {
-  final _rnd = Random();
-  Timer? _timer;
+  DatabaseReference? _self;
+  StreamSubscription<DatabaseEvent>? _sub;
 
-  PresenceCounter() : super(24 + Random().nextInt(18)) {
-    _timer = Timer.periodic(const Duration(seconds: 9), (_) {
-      // Small drift, clamped to a plausible band.
-      final next = value + _rnd.nextInt(5) - 2;
-      value = next.clamp(12, 60);
-    });
+  PresenceCounter() : super(1) {
+    _connect();
+  }
+
+  Future<void> _connect() async {
+    try {
+      final db = FirebaseDatabase.instance;
+      final room = db.ref('presence');
+
+      _self = room.push();
+      // Clear our marker if the app is killed or loses connection.
+      await _self!.onDisconnect().remove();
+      await _self!.set(ServerValue.timestamp);
+
+      _sub = room.onValue.listen(
+        (event) {
+          final n = event.snapshot.children.length;
+          value = n < 1 ? 1 : n;
+        },
+        onError: (Object e) => debugPrint('presence listen failed: $e'),
+      );
+    } catch (e) {
+      debugPrint('presence unavailable: $e');
+    }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _sub?.cancel();
+    _self?.remove();
     super.dispose();
   }
 }

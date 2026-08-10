@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>API_KEY</key>
+	<string>AIzaSyB0ql-WccINan_bQUueUVdwFgs26Hp1HZc</string>
+	<key>GCM_SENDER_ID</key>
+	<string>1515603375</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.imankii01.roadways</string>
+	<key>PROJECT_ID</key>
+	<string>device-streaming-209da8d0</string>
+	<key>STORAGE_BUCKET</key>
+	<string>device-streaming-209da8d0.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:1515603375:ios:297ab7f0f1d8d18215db5a</string>
+</dict>
+</plist>

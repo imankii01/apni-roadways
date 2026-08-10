@@ -13,14 +13,14 @@ import 'models.dart';
 /// play time rather than up front — resolving the whole playlist on launch
 /// would hand us URLs that are already stale by the time the user reaches
 /// track 5.
-class AonaAudioHandler extends BaseAudioHandler with SeekHandler {
+class RoadwaysAudioHandler extends BaseAudioHandler with SeekHandler {
   final _player = AudioPlayer();
   final _yt = YoutubeExplode();
   final List<Track> _tracks;
 
   int _index = 0;
 
-  AonaAudioHandler(this._tracks) {
+  RoadwaysAudioHandler(this._tracks) {
     _initSession();
 
     _player.playbackEventStream.listen(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'models.dart';
+import 'presence.dart';
 import 'theme.dart';
 
 /// Contents of the pull-down panel: playlist, route board, and settings.
@@ -10,6 +11,7 @@ class DrawerPanel extends StatelessWidget {
   final int currentIndex;
   final bool playing;
   final double volume;
+  final PresenceCounter presence;
   final ValueChanged<int> onSelect;
   final ValueChanged<double> onVolume;
 
@@ -19,6 +21,7 @@ class DrawerPanel extends StatelessWidget {
     required this.currentIndex,
     required this.playing,
     required this.volume,
+    required this.presence,
     required this.onSelect,
     required this.onVolume,
   });
@@ -55,7 +58,12 @@ class DrawerPanel extends StatelessWidget {
                   onSelect: onSelect,
                 ),
                 _RouteBoard(route: catalog.route),
-                _Settings(volume: volume, onVolume: onVolume),
+                _Settings(
+                  volume: volume,
+                  onVolume: onVolume,
+                  presence: presence,
+                  trackCount: catalog.tracks.length,
+                ),
               ],
             ),
           ),
@@ -238,8 +246,15 @@ class _RouteBoard extends StatelessWidget {
 class _Settings extends StatelessWidget {
   final double volume;
   final ValueChanged<double> onVolume;
+  final PresenceCounter presence;
+  final int trackCount;
 
-  const _Settings({required this.volume, required this.onVolume});
+  const _Settings({
+    required this.volume,
+    required this.onVolume,
+    required this.presence,
+    required this.trackCount,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +284,38 @@ class _Settings extends StatelessWidget {
             const Icon(Icons.volume_up, size: 20, color: Colors.white54),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
+        const Divider(color: Colors.white12),
+        const SizedBox(height: 18),
+        ValueListenableBuilder<int>(
+          valueListenable: presence,
+          builder: (context, count, _) => Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF4ADE80),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Text(
+                '$count ${count == 1 ? "passenger" : "passengers"} on board',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  color: Colors.white70,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '$trackCount songs in this playlist',
+          style: GoogleFonts.inter(fontSize: 12, color: Colors.white38),
+        ),
+        const SizedBox(height: 22),
         const Divider(color: Colors.white12),
         const SizedBox(height: 20),
         Row(
@@ -289,7 +335,7 @@ class _Settings extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Aona Roadways',
+                    'Roadways',
                     style: GoogleFonts.inter(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -297,7 +343,7 @@ class _Settings extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Safar Saath Ka · v1.0.0',
+                    'Window Seat FM · v1.0.0',
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       color: Colors.white54,
