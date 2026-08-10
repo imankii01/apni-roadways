@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'background.dart';
 import 'drawer_panel.dart';
+import 'horn.dart';
 import 'models.dart';
 import 'player.dart';
 import 'presence.dart';
@@ -24,11 +25,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _presence = PresenceCounter();
-  final _sheetController = DraggableScrollableController();
+  final _horn = Horn();
   double _volume = 1.0;
-
-  static const _minSheet = 0.0;
-  static const _maxSheet = 0.85;
+  bool _drawerOpen = false;
 
   @override
   void initState() {
@@ -54,20 +53,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _presence.dispose();
-    _sheetController.dispose();
+    _horn.dispose();
     super.dispose();
   }
 
-  bool get _sheetOpen =>
-      _sheetController.isAttached && _sheetController.size > 0.05;
-
-  void _toggleSheet() {
-    _sheetController.animateTo(
-      _sheetOpen ? _minSheet : _maxSheet,
-      duration: const Duration(milliseconds: 340),
-      curve: Curves.easeOutCubic,
-    );
-  }
+  void _toggleSheet() => setState(() => _drawerOpen = !_drawerOpen);
 
   void _showError(String msg) {
     if (!mounted) return;
@@ -134,16 +124,42 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          // The pull-down panel.
-          DraggableScrollableSheet(
-            controller: _sheetController,
-            initialChildSize: _minSheet,
-            minChildSize: _minSheet,
-            maxChildSize: _maxSheet,
-            snap: true,
-            snapSizes: const [_minSheet, _maxSheet],
-            builder: (context, scrollController) {
-              return ClipRRect(
+          // Horn, up in the top-right where a thumb reaches without covering
+          // the artwork. Sits below the drawer so the panel hides it.
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 58,
+            right: 14,
+            child: HornButton(onHonk: _horn.honk),
+          ),
+
+          // Scrim: tap anywhere outside the panel to close it.
+          if (_drawerOpen)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _toggleSheet,
+                child: Container(color: Colors.black38),
+              ),
+            ),
+
+          // The pull-down panel. A plain animated overlay rather than a
+          // DraggableScrollableSheet: at minChildSize 0 the sheet's controller
+          // never attaches, so animateTo silently did nothing.
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            top: _drawerOpen ? 0 : -panelHeight(context),
+            left: 0,
+            right: 0,
+            height: panelHeight(context),
+            child: GestureDetector(
+              behavior: HitTestBehavior.deferToChild,
+              onVerticalDragEnd: (d) {
+                if ((d.primaryVelocity ?? 0) < -100 && _drawerOpen) {
+                  _toggleSheet();
+                }
+              },
+              child: ClipRRect(
                 borderRadius: const BorderRadius.vertical(
                   bottom: Radius.circular(28),
                 ),
@@ -156,74 +172,214 @@ class _HomeScreenState extends State<HomeScreen> {
                         bottom: BorderSide(color: Colors.white12),
                       ),
                     ),
-                    // The sheet needs a scrollable tied to its controller for
-                    // drag-to-dismiss; the real content sits inside it.
-                    child: CustomScrollView(
-                      controller: scrollController,
-                      physics: const ClampingScrollPhysics(),
-                      slivers: [
-                        SliverFillRemaining(
-                          hasScrollBody: true,
-                          child: SafeArea(
-                            bottom: false,
-                            child: Column(
-                              children: [
-                                Expanded(
-                                  child: StreamBuilder<PlaybackState>(
-                                    stream: widget.handler.playbackState,
-                                    builder: (context, snap) {
-                                      return DrawerPanel(
-                                        catalog: widget.catalog,
-                                        currentIndex:
-                                            widget.handler.currentIndex,
-                                        playing: snap.data?.playing ?? false,
-                                        volume: _volume,
-                                        presence: _presence,
-                                        onSelect: (i) {
-                                          _select(i);
-                                          _toggleSheet();
-                                        },
-                                        onVolume: _setVolume,
-                                      );
-                                    },
-                                  ),
-                                ),
-                                // Grab handle at the bottom edge of the panel.
-                                GestureDetector(
-                                  onTap: _toggleSheet,
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        top: 12, bottom: 16),
-                                    width: double.infinity,
-                                    child: Center(
-                                      child: Container(
-                                        width: 44,
-                                        height: 4,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white38,
-                                          borderRadius:
-                                              BorderRadius.circular(2),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                    child: SafeArea(
+                      bottom: false,
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: StreamBuilder<PlaybackState>(
+                              stream: widget.handler.playbackState,
+                              builder: (context, snap) {
+                                return DrawerPanel(
+                                  catalog: widget.catalog,
+                                  currentIndex: widget.handler.currentIndex,
+                                  playing: snap.data?.playing ?? false,
+                                  volume: _volume,
+                                  presence: _presence,
+                                  onSelect: (i) {
+                                    _select(i);
+                                    _toggleSheet();
+                                  },
+                                  onVolume: _setVolume,
+                                );
+                              },
                             ),
                           ),
-                        ),
-                      ],
+                          // Grab handle at the bottom edge of the panel.
+                          GestureDetector(
+                            onTap: _toggleSheet,
+                            behavior: HitTestBehavior.opaque,
+                            child: Container(
+                              padding:
+                                  const EdgeInsets.only(top: 12, bottom: 16),
+                              width: double.infinity,
+                              child: Center(
+                                child: Container(
+                                  width: 44,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white38,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+
+  double panelHeight(BuildContext context) =>
+      MediaQuery.sizeOf(context).height * 0.60;
+}
+
+/// Round horn button, styled like a bus steering-wheel boss.
+class HornButton extends StatefulWidget {
+  final Future<void> Function() onHonk;
+
+  const HornButton({super.key, required this.onHonk});
+
+  @override
+  State<HornButton> createState() => _HornButtonState();
+}
+
+class _HornButtonState extends State<HornButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ring = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+  );
+  bool _down = false;
+
+  @override
+  void dispose() {
+    _ring.dispose();
+    super.dispose();
+  }
+
+  void _honk() {
+    _ring.forward(from: 0);
+    widget.onHonk();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _down = true),
+      onTapCancel: () => setState(() => _down = false),
+      onTap: () {
+        setState(() => _down = false);
+        _honk();
+      },
+      child: SizedBox(
+        width: 74,
+        height: 74,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Expanding ring: a visible "sound" pulse on each honk.
+            AnimatedBuilder(
+              animation: _ring,
+              builder: (context, _) {
+                if (_ring.isDismissed) return const SizedBox.shrink();
+                final t = _ring.value;
+                return Container(
+                  width: 54 + 30 * t,
+                  height: 54 + 30 * t,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: kSaffron.withValues(alpha: (1 - t) * 0.7),
+                      width: 2,
+                    ),
+                  ),
+                );
+              },
+            ),
+            AnimatedScale(
+              scale: _down ? 0.9 : 1.0,
+              duration: const Duration(milliseconds: 110),
+              child: Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withValues(alpha: 0.42),
+                  border: Border.all(
+                    color: kSaffron.withValues(alpha: 0.55),
+                    width: 1.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black54, blurRadius: 12),
+                  ],
+                ),
+                child: const Center(
+                  child: SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CustomPaint(painter: _HornIconPainter()),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A bus air-horn: flared trumpet bell with sound arcs coming out of it.
+/// Material has no horn glyph, so it is drawn.
+class _HornIconPainter extends CustomPainter {
+  const _HornIconPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final fill = Paint()
+      ..color = kSaffron
+      ..style = PaintingStyle.fill;
+    final stroke = Paint()
+      ..color = kSaffron
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = w * 0.075;
+
+    // Trumpet: narrow throat on the left flaring to a wide bell on the right.
+    final bell = Path()
+      ..moveTo(w * 0.06, h * 0.40)
+      ..lineTo(w * 0.40, h * 0.40)
+      ..lineTo(w * 0.62, h * 0.17)
+      ..lineTo(w * 0.62, h * 0.83)
+      ..lineTo(w * 0.40, h * 0.60)
+      ..lineTo(w * 0.06, h * 0.60)
+      ..close();
+    canvas.drawPath(bell, fill);
+
+    // Compressor block at the back of the horn.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.02, h * 0.34, w * 0.10, h * 0.32),
+        Radius.circular(w * 0.03),
+      ),
+      fill,
+    );
+
+    // Two sound arcs radiating from the bell.
+    for (final r in [w * 0.16, w * 0.28]) {
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset(w * 0.63, h * 0.5), radius: r),
+        -0.85,
+        1.7,
+        false,
+        stroke,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HornIconPainter oldDelegate) => false;
 }
 
 class _TopBar extends StatelessWidget {
