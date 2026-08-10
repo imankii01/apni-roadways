@@ -84,15 +84,27 @@ class RoadwaysAudioHandler extends BaseAudioHandler with SeekHandler {
   Stream<Duration?> get durationStream => _player.durationStream;
   int get currentIndex => _index;
 
+  /// Clients whose stream URLs play without extra request headers.
+  ///
+  /// The default (web) client hands back URLs bound to its own fingerprint,
+  /// so ExoPlayer's plain GET gets a 403. androidVr and android both return
+  /// 206 to an unadorned request; ios returns 403. Verified against a real
+  /// video, not assumed — keep this order.
+  static final _clients = [
+    YoutubeApiClient.androidVr,
+    YoutubeApiClient.android,
+  ];
+
   /// Resolves the audio-only stream URL for [track].
   ///
-  /// One retry: signature ciphers rotate and a cold failure is usually
-  /// transient, so a single re-resolve fixes most of them.
+  /// Falls through the client list: signature ciphers rotate and a cold
+  /// failure is usually transient, so a second client fixes most of them.
   Future<Uri> _resolveUrl(Track track) async {
     Object? lastError;
-    for (var attempt = 0; attempt < 2; attempt++) {
+    for (final client in _clients) {
       try {
-        final manifest = await _yt.videos.streamsClient.getManifest(track.id);
+        final manifest = await _yt.videos.streamsClient
+            .getManifest(track.id, ytClients: [client]);
         if (manifest.audioOnly.isEmpty) {
           throw StateError('no audio-only stream for ${track.id}');
         }
