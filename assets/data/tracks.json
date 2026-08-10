@@ -1,0 +1,44 @@
+{
+  "playlist": "Aona Roadways — Safar Saath Ka",
+  "tracks": [
+    {
+      "id": "ZvXN0TcZLfQ",
+      "title": "Fortuner",
+      "artist": "Jaat Nia, Ruchika Jangid"
+    },
+    {
+      "id": "AsdEIaw9Wks",
+      "title": "Mithe Tere Bol Pari",
+      "artist": "Masoom Sharma, Pranjal Dahiya"
+    },
+    {
+      "id": "ObXBrfXIMiw",
+      "title": "Badli Badli Laage",
+      "artist": "Sapna Chaudhary"
+    },
+    {
+      "id": "MDrsQMTbOuw",
+      "title": "Ji Laage Se Babya Mai",
+      "artist": "Aman Jaji, Raj Mawar"
+    },
+    {
+      "id": "PWyXe6fzsmM",
+      "title": "90's Romantic Jukebox",
+      "artist": "Tips Official"
+    },
+    {
+      "id": "tPpIwalwB9k",
+      "title": "90s Evergreen Hindi Songs",
+      "artist": "Gaane Filmi"
+    }
+  ],
+  "route": {
+    "name": "HR 2024 · Delhi → Chandigarh",
+    "stops": [
+      { "hi": "दिल्ली", "en": "DELHI", "time": "06:00" },
+      { "hi": "रोहतक", "en": "ROHTAK", "time": "07:45" },
+      { "hi": "हिसार", "en": "HISAR", "time": "09:30" },
+      { "hi": "चंडीगढ़", "en": "CHANDIGARH", "time": "12:15" }
+    ]
+  }
+}

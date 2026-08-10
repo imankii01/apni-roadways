@@ -1,0 +1,323 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'models.dart';
+import 'theme.dart';
+
+/// Contents of the pull-down panel: playlist, route board, and settings.
+class DrawerPanel extends StatelessWidget {
+  final Catalog catalog;
+  final int currentIndex;
+  final bool playing;
+  final double volume;
+  final ValueChanged<int> onSelect;
+  final ValueChanged<double> onVolume;
+
+  const DrawerPanel({
+    super.key,
+    required this.catalog,
+    required this.currentIndex,
+    required this.playing,
+    required this.volume,
+    required this.onSelect,
+    required this.onVolume,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 3,
+      child: Column(
+        children: [
+          TabBar(
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white54,
+            indicatorColor: kSaffron,
+            indicatorSize: TabBarIndicatorSize.label,
+            dividerColor: Colors.white12,
+            labelStyle: GoogleFonts.inter(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+            tabs: const [
+              Tab(text: 'Playlist'),
+              Tab(text: 'Route'),
+              Tab(text: 'Settings'),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _Playlist(
+                  tracks: catalog.tracks,
+                  currentIndex: currentIndex,
+                  playing: playing,
+                  onSelect: onSelect,
+                ),
+                _RouteBoard(route: catalog.route),
+                _Settings(volume: volume, onVolume: onVolume),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Playlist extends StatelessWidget {
+  final List<Track> tracks;
+  final int currentIndex;
+  final bool playing;
+  final ValueChanged<int> onSelect;
+
+  const _Playlist({
+    required this.tracks,
+    required this.currentIndex,
+    required this.playing,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      itemCount: tracks.length,
+      itemBuilder: (context, i) {
+        final t = tracks[i];
+        final active = i == currentIndex;
+        return ListTile(
+          onTap: () => onSelect(i),
+          selected: active,
+          leading: ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Image.network(
+                  t.thumbnail,
+                  width: 52,
+                  height: 52,
+                  fit: BoxFit.cover,
+                  // No network / offline: fall back to a neutral tile rather
+                  // than a broken-image glyph.
+                  errorBuilder: (_, _, _) => Container(
+                    width: 52,
+                    height: 52,
+                    color: Colors.white12,
+                    child: const Icon(Icons.music_note,
+                        size: 20, color: Colors.white38),
+                  ),
+                ),
+                if (active)
+                  Container(
+                    width: 52,
+                    height: 52,
+                    color: Colors.black45,
+                    child: Icon(
+                      playing ? Icons.equalizer : Icons.pause,
+                      size: 20,
+                      color: kSaffron,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          title: Text(
+            t.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+              color: active ? kSaffron : Colors.white,
+            ),
+          ),
+          subtitle: Text(
+            t.artist,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(fontSize: 12, color: Colors.white54),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RouteBoard extends StatelessWidget {
+  final RouteInfo route;
+
+  const _RouteBoard({required this.route});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      children: [
+        Text(
+          route.name,
+          style: GoogleFonts.inter(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: kSaffron,
+            letterSpacing: 0.4,
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Green highway sign board, like the one in the logo.
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF1B5E36),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white24, width: 2),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Column(
+            children: [
+              for (final s in route.stops)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.hi,
+                              style: GoogleFonts.notoSansDevanagari(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                            Text(
+                              s.en,
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white70,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        s.time,
+                        style: GoogleFonts.robotoMono(
+                          fontSize: 13,
+                          color: Colors.white70,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Icon(Icons.arrow_upward,
+                          size: 18, color: Colors.white),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: Text(
+            'हरियाणा की शान · Safar Saath Ka',
+            style: GoogleFonts.notoSansDevanagari(
+              fontSize: 12,
+              color: Colors.white38,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Settings extends StatelessWidget {
+  final double volume;
+  final ValueChanged<double> onVolume;
+
+  const _Settings({required this.volume, required this.onVolume});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      children: [
+        Text(
+          'VOLUME',
+          style: GoogleFonts.inter(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: Colors.white54,
+            letterSpacing: 1.4,
+          ),
+        ),
+        Row(
+          children: [
+            const Icon(Icons.volume_down, size: 20, color: Colors.white54),
+            Expanded(
+              child: Slider(
+                value: volume,
+                activeColor: kSaffron,
+                inactiveColor: Colors.white24,
+                onChanged: onVolume,
+              ),
+            ),
+            const Icon(Icons.volume_up, size: 20, color: Colors.white54),
+          ],
+        ),
+        const SizedBox(height: 20),
+        const Divider(color: Colors.white12),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                'assets/images/logo.png',
+                width: 56,
+                height: 56,
+                excludeFromSemantics: true,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Aona Roadways',
+                    style: GoogleFonts.inter(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  Text(
+                    'Safar Saath Ka · v1.0.0',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: Colors.white54,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Ek chalti bus, khuli khidki, aur woh gaane jo safar ko ghar bana dete hain.',
+          style: GoogleFonts.inter(
+            fontSize: 12,
+            height: 1.5,
+            color: Colors.white38,
+          ),
+        ),
+      ],
+    );
+  }
+}
