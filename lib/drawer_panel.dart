@@ -74,7 +74,7 @@ class DrawerPanel extends StatelessWidget {
   }
 }
 
-class _Playlist extends StatelessWidget {
+class _Playlist extends StatefulWidget {
   final List<Track> tracks;
   final int currentIndex;
   final bool playing;
@@ -88,8 +88,39 @@ class _Playlist extends StatelessWidget {
   });
 
   @override
+  State<_Playlist> createState() => _PlaylistState();
+}
+
+class _PlaylistState extends State<_Playlist> {
+  // ListTile with a 52px leading image lands on this height; used only to
+  // park the list near the active row on first build.
+  static const _rowHeight = 68.0;
+
+  late final ScrollController _scroll = ScrollController(
+    // Open with the playing track in view instead of at the top, so a long
+    // playlist doesn't need scrolling to find what's on.
+    initialScrollOffset: (widget.currentIndex * _rowHeight - 120)
+        .clamp(0.0, _maxOffset),
+  );
+
+  double get _maxOffset =>
+      (widget.tracks.length * _rowHeight - 300).clamp(0.0, double.infinity);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final tracks = widget.tracks;
+    final currentIndex = widget.currentIndex;
+    final playing = widget.playing;
+    final onSelect = widget.onSelect;
+
     return ListView.builder(
+      controller: _scroll,
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: tracks.length,
       itemBuilder: (context, i) {
@@ -113,6 +144,7 @@ class _Playlist extends StatelessWidget {
                     width: 52,
                     height: 52,
                     fit: BoxFit.cover,
+                    cacheWidth: 150,
                     // No network / offline: fall back to a neutral tile rather
                     // than a broken-image glyph.
                     errorBuilder: (_, _, _) => Container(

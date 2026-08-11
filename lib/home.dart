@@ -404,6 +404,8 @@ class _SpinningDiscState extends State<SpinningDisc>
                 width: s * 0.74,
                 height: s * 0.74,
                 fit: BoxFit.cover,
+                // Decode near display size, not the source's full resolution.
+                cacheWidth: 150,
                 errorBuilder: (_, _, _) => Container(
                   width: s * 0.74,
                   height: s * 0.74,
@@ -748,7 +750,6 @@ class _PlayerPill extends StatelessWidget {
                                           : Colors.white60,
                                     ),
                                   ),
-                                  const SizedBox(height: 7),
                                   _Progress(handler: handler),
                                 ],
                               ),
@@ -864,8 +865,17 @@ class _Progress extends StatelessWidget {
                           (d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0);
                       handler.seek(dur * f);
                     },
+                    // Scrubbing as well as tapping: the bar is only a few
+                    // pixels tall, and a moving bus is a bad place to aim.
+                    onHorizontalDragUpdate: (d) {
+                      if (dur.inMilliseconds == 0) return;
+                      final f =
+                          (d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0);
+                      handler.seek(dur * f);
+                    },
                     child: SizedBox(
-                      height: 9,
+                      // Thin visual line, thumb-sized touch target.
+                      height: 22,
                       child: Center(
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(2),
