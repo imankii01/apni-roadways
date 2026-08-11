@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'home.dart';
 import 'models.dart';
 import 'presence.dart';
 import 'theme.dart';
@@ -97,40 +98,32 @@ class _Playlist extends StatelessWidget {
         return ListTile(
           onTap: () => onSelect(i),
           selected: active,
-          leading: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Image.network(
-                  t.thumbnail,
-                  width: 52,
-                  height: 52,
-                  fit: BoxFit.cover,
-                  // No network / offline: fall back to a neutral tile rather
-                  // than a broken-image glyph.
-                  errorBuilder: (_, _, _) => Container(
+          // The playing track spins as a disc; the rest stay square, which
+          // makes the active row obvious at a glance.
+          leading: active
+              ? SpinningDisc(
+                  thumbnail: t.thumbnail,
+                  spinning: playing,
+                  size: 52,
+                )
+              : ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.network(
+                    t.thumbnail,
                     width: 52,
                     height: 52,
-                    color: Colors.white12,
-                    child: const Icon(Icons.music_note,
-                        size: 20, color: Colors.white38),
-                  ),
-                ),
-                if (active)
-                  Container(
-                    width: 52,
-                    height: 52,
-                    color: Colors.black45,
-                    child: Icon(
-                      playing ? Icons.equalizer : Icons.pause,
-                      size: 20,
-                      color: kSaffron,
+                    fit: BoxFit.cover,
+                    // No network / offline: fall back to a neutral tile rather
+                    // than a broken-image glyph.
+                    errorBuilder: (_, _, _) => Container(
+                      width: 52,
+                      height: 52,
+                      color: Colors.white12,
+                      child: const Icon(Icons.music_note,
+                          size: 20, color: Colors.white38),
                     ),
                   ),
-              ],
-            ),
-          ),
+                ),
           title: Text(
             t.title,
             maxLines: 1,

@@ -328,6 +328,161 @@ class _HornButtonState extends State<HornButton>
   }
 }
 
+/// Album art as a spinning record. Rotates only while audio is playing, and
+/// keeps its angle when paused rather than snapping back to zero.
+class SpinningDisc extends StatefulWidget {
+  final String thumbnail;
+  final bool spinning;
+  final double size;
+
+  const SpinningDisc({
+    super.key,
+    required this.thumbnail,
+    required this.spinning,
+    this.size = 62,
+  });
+
+  @override
+  State<SpinningDisc> createState() => _SpinningDiscState();
+}
+
+class _SpinningDiscState extends State<SpinningDisc>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 8),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.spinning) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(SpinningDisc old) {
+    super.didUpdateWidget(old);
+    if (widget.spinning && !_c.isAnimating) {
+      _c.repeat();
+    } else if (!widget.spinning && _c.isAnimating) {
+      // stop() holds the current angle; repeat() later resumes from there.
+      _c.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+
+    return SizedBox(
+      width: s,
+      height: s,
+      child: RotationTransition(
+        turns: _c,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Vinyl body behind the art, so the label sits on a black disc.
+            Container(
+              width: s,
+              height: s,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color(0xFF121212),
+              ),
+            ),
+            // Album art as the centre label.
+            ClipOval(
+              child: Image.network(
+                widget.thumbnail,
+                width: s * 0.74,
+                height: s * 0.74,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  width: s * 0.74,
+                  height: s * 0.74,
+                  color: Colors.white10,
+                  child: const Icon(Icons.directions_bus,
+                      color: Colors.white38, size: 20),
+                ),
+              ),
+            ),
+            // Grooves + sheen + spindle.
+            IgnorePointer(
+              child: CustomPaint(
+                size: Size(s, s),
+                painter: const _DiscPainter(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DiscPainter extends CustomPainter {
+  const _DiscPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2;
+
+    // Concentric grooves in the vinyl margin.
+    final groove = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.6
+      ..color = Colors.white.withValues(alpha: 0.10);
+    for (var i = 0; i < 3; i++) {
+      canvas.drawCircle(c, r * (0.80 + i * 0.06), groove);
+    }
+
+    // A soft highlight so the disc reads as glossy, not flat.
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r * 0.90),
+      -1.1,
+      1.0,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.13
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white.withValues(alpha: 0.055),
+    );
+
+    // Rim.
+    canvas.drawCircle(
+      c,
+      r - 0.6,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = Colors.white.withValues(alpha: 0.16),
+    );
+
+    // Spindle hole.
+    canvas.drawCircle(c, r * 0.075, Paint()..color = const Color(0xFF0B0B0D));
+    canvas.drawCircle(
+      c,
+      r * 0.075,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = Colors.white.withValues(alpha: 0.22),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DiscPainter oldDelegate) => false;
+}
+
 /// A bus air-horn: flared trumpet bell with sound arcs coming out of it.
 /// Material has no horn glyph, so it is drawn.
 class _HornIconPainter extends CustomPainter {
@@ -558,21 +713,9 @@ class _PlayerPill extends StatelessWidget {
                           children: [
                             GestureDetector(
                               onTap: onOpenList,
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(32),
-                                child: Image.network(
-                                  track.thumbnail,
-                                  width: 62,
-                                  height: 62,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => Container(
-                                    width: 62,
-                                    height: 62,
-                                    color: Colors.white10,
-                                    child: const Icon(Icons.directions_bus,
-                                        color: Colors.white38),
-                                  ),
-                                ),
+                              child: SpinningDisc(
+                                thumbnail: track.thumbnail,
+                                spinning: playing,
                               ),
                             ),
                             const SizedBox(width: 13),
